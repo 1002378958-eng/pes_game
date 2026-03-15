@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הרפתקת חג הפסח - משחק אינטראקטיבי</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+    <style>
+        /* SETUP & GLOBAL */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #f0fdf4;
+            display: grid; gap: 40px; grid-template-columns: 1fr;
+            padding: 40px 0; place-items: center;
+            font-family: 'Assistant', sans-serif; direction: rtl;
+            text-align: right; color: #334155; scroll-behavior: smooth;
+        }
+
+        /* Slide Container */
+        .slide-container {
+            align-items: center; background-color: #ffffff; border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column;
+            min-height: 720px; justify-content: center; overflow: hidden;
+            padding: 60px; position: relative; width: 1280px; border: 4px solid #bbf7d0;
+        }
+
+        /* Constant Matzah Icon */
+        .constant-matzah {
+            position: absolute; top: 30px; right: 30px; font-size: 65px; line-height: 1;
+            z-index: 100; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); user-select: none;
+        }
+
+        /* Typography */
+        h1, h2, h3 { font-family: 'Varela Round', sans-serif; }
+        h1 { font-size: 72px; color: #166534; margin-bottom: 20px; text-align: center; }
+        h2.slide-title { font-size: 52px; color: #15803d; margin-bottom: 40px; text-align: right; width: 100%; }
+        p { font-size: 28px; line-height: 1.5; margin-bottom: 20px; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 18px 40px; border-radius: 50px; background-color: #3b82f6; color: white;
+            font-family: 'Assistant', sans-serif; font-weight: 700; font-size: 28px;
+            cursor: pointer; transition: all 0.2s ease; border: none; user-select: none;
+            box-shadow: 0 6px 12px rgba(59, 130, 246, 0.3); text-decoration: none;
+        }
+        .btn:hover { transform: translateY(-4px) scale(1.02); background-color: #2563eb; }
+        .btn-green { background-color: #10b981; }
+        .btn-green:hover { background-color: #059669; }
+        .btn-red { background-color: #ef4444; }
+        .btn-red:hover { background-color: #dc2626; }
+        .btn-next { background-color: #f59e0b; font-size: 32px; padding: 20px 50px; display: none; margin-top: 30px; animation: popIn 0.5s ease;}
+        .btn-next:hover { background-color: #d97706; }
+
+        /* Animations */
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.8); } 70% { transform: scale(1.05); } 100% { opacity: 1; transform: scale(1); } }
+
+        /* Modal */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(15, 23, 42, 0.8); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px);
+        }
+        .modal.active { display: flex; animation: popIn 0.3s ease; }
+        .modal-content { background: white; padding: 50px; border-radius: 30px; text-align: center; max-width: 600px; }
+        .modal-content h2 { color: #ef4444; font-size: 48px; margin-bottom: 20px; }
+        .modal-content p { font-size: 30px; margin-bottom: 40px; }
+
+        /* Locks */
+        .lock-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px);
+            z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: #1e293b; text-align: center; transition: opacity 0.5s ease;
+        }
+        .lock-overlay h2 { font-size: 36px; margin: 0; font-family: 'Varela Round', sans-serif; color: #ef4444; }
+
+        /* Specific Component Styles */
+        .correct-btn-state { background-color: #059669 !important; transform: scale(1.05); pointer-events: none; }
+        .seder-card { cursor: pointer; }
+        .card-inner { background: #f8fafc; border: 3px solid #cbd5e1; border-radius: 16px; padding: 20px; text-align: center; font-size: 26px; font-weight: bold; transition: all 0.2s; color: #334155; user-select: none; }
+        .seder-card:hover .card-inner { transform: translateY(-3px); }
+        .seder-card.selected-correct .card-inner { background: #dcfce7; border-color: #22c55e; color: #166534; }
+        .seder-card.selected-wrong .card-inner { background: #fee2e2; border-color: #ef4444; color: #991b1b; text-decoration: line-through; }
+        .disappearing-image { transition: all 1s; opacity: 1; filter: blur(0); }
+        .memory-hidden-msg {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 32px; font-weight: bold; color: #ef4444; text-align: center;
+            opacity: 0; pointer-events: none; background: rgba(255,255,255,0.9); padding: 15px 30px; border-radius: 16px; transition: opacity 1s;
+        }
+        .afikoman-success {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            background: rgba(255,255,255,0.95); padding: 20px 50px; border-radius: 20px;
+            font-size: 50px; color: #16a34a; font-weight: bold; font-family: 'Varela Round', sans-serif;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none;
+            border: 4px solid #22c55e; z-index: 10;
+        }
+        .odd-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; background: #f8fafc; padding: 15px; border-radius: 16px; border: 2px solid #e2e8f0; }
+        .odd-word { background: white; border: 2px solid #cbd5e1; border-radius: 10px; padding: 15px 10px; text-align: center; font-size: 26px; font-weight: bold; color: #334155; cursor: pointer; transition: all 0.3s; }
+        .odd-word:hover { background: #e0f2fe; border-color: #7dd3fc; }
+        .odd-word.hidden-odd { opacity: 0; transform: scale(0.5); pointer-events: none; }
+        .tf-card { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 25px; text-align: center; display: flex; flex-direction: column; }
+        .tf-card p { font-size: 26px; font-weight: bold; margin-bottom: 20px; flex-grow: 1; display: flex; align-items: center; justify-content: center; }
+        .tf-actions { display: flex; gap: 15px; justify-content: center; }
+        .tf-btn { padding: 12px 25px; border-radius: 10px; font-size: 22px; font-weight: bold; cursor: pointer; background: white; border: 2px solid #cbd5e1; transition: all 0.2s; user-select: none;}
+        .tf-btn.solved { background: #10b981; color: white; border-color: #059669; pointer-events: none; }
+        .riddle-row { display: flex; gap: 30px; align-items: center; background: #fef9c3; padding: 20px; border-radius: 20px; border: 3px dashed #eab308; margin-bottom: 20px; }
+        .riddle-text { flex: 1; font-size: 28px; font-weight: bold; color: #854d0e; }
+        .riddle-opts { display: flex; gap: 15px; }
+        .riddle-opt-btn { padding: 15px 25px; font-size: 22px; border-radius: 12px; border: 2px solid #cbd5e1; background: white; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .riddle-opt-btn.solved { background: #10b981; color: white; border-color: #059669; pointer-events: none; }
+        .fb-opt { flex: 1; cursor: pointer; }
+        .fb-inner { background: white; border: 2px solid #cbd5e1; border-radius: 16px; padding: 20px 10px; text-align: center; transition: all 0.2s; height: 100%; }
+        .fb-inner span { font-size: 50px; display: block; margin-bottom: 10px; }
+        .fb-inner p { font-size: 20px; margin: 0; font-weight: bold; }
+        .fb-opt:hover .fb-inner { transform: translateY(-5px); border-color: #3b82f6; }
+    </style>
+</head>
+<body>
+
+    <!-- Audio Element -->
+    <audio id="dingSound" src="https://www.soundjay.com/buttons/sounds/button-09.mp3"></audio>
+
+    <!-- Modal for Wrong Answers -->
+    <div class="modal" id="wrong-modal">
+        <div class="modal-content">
+            <h2>אוֹי, לֹא מְדֻיָּק...</h2>
+            <p>כְּדַאי לְנַסּוֹת שׁוּב!</p>
+            <button class="btn btn-red" onclick="closeModal()">חֲזָרָה לַמִּשְׂחָק</button>
+        </div>
+    </div>
+
+    <!-- Slide 1: Welcome -->
+    <div class="slide-container" id="slide1" style="background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);">
+        <div class="constant-matzah" title="מצה">🫓</div>
+        <div style="text-align: center; z-index: 10; padding: 40px; background: rgba(255,255,255,0.8); border-radius: 30px; border: 4px dashed #22c55e;">
+            <div style="font-size: 100px; margin-bottom: 20px;">🌸 🦋 🌷</div>
+            <h1 style="text-shadow: 2px 2px 0px #fff;">בְּרוּכִים הַבָּאִים<br>לְהַרְפַּתְקַת חַג הַפֶּסַח!</h1>
+            <button class="btn btn-green" style="font-size: 36px; padding: 20px 60px; margin-top: 30px;" onclick="startGame()">הַתְחֵל מִשְׂחָק ⬅️</button>
+        </div>
+    </div>
+
+    <!-- Slide 2: Who is in the picture -->
+    <div class="slide-container" id="slide2">
+        <div class="lock-overlay" id="lock2"><h2>לַחֲצוּ עַל ״הַתְחֵל מִשְׂחָק״ כְּדֵי לִפְתֹּחַ!</h2></div>
+        <div class="constant-matzah" title="מצה">🫓</div>
+        <h2 class="slide-title">מְשִׂימָה 1: מִי בַּתְּמוּנָה?</h2>
+        <p style="width: 100%; font-weight: bold; font-size: 32px; text-align: center; margin-bottom: 20px;">מִי מִבֵּין הַדְּמוּיוֹת הוּא מֹשֶׁה רַבֵּנוּ? לַחֲצוּ עַל הַתְּמוּנָה הַנְּכוֹנָה:</p>
+        <div style="display: flex; justify-content: center; gap: 40px; width: 100%; align-items: center; flex-grow: 1;">
+            
+            <div style="position: relative; cursor: pointer; transition: transform 0.2s; border: 6px solid #e2e8f0; border-radius: 24px; overflow: hidden; height: 380px; width: 260px; background: #f8fafc;" onclick="showModal()">
+                <img src="פרעה.JPG" alt="פרעה" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+
+            <div style="position: relative; cursor: pointer; transition: transform 0.2s; border: 6px solid #e2e8f0; border-radius: 24px; overflow: hidden; height: 380px; width: 260px; background: #f8fafc;" onclick="solveQ1(this)">
+                <img src="משה.JPG" alt="משה" style="width: 100%; height: 100%; object-fit: cover;">
+                <div class="q1-success-mark" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 80px; background: rgba(255,255,255,0.9); border-radius: 50%; padding: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">✅</div>
+            </div>
+
+            <div style="position: relative; cursor: pointer; transition: transform 0.2s; border: 6px solid #e2e8f0; border-radius: 24px; overflow: hidden; height: 380px; width: 260px; background: #f8fafc;" onclick="showModal()">
+                <img src="אהרון.JPG" alt="אהרון" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 3: Seder Plate -->
+    <div class="slide-container" id="slide3">
+        <div class="lock-overlay" id="lock3"><h2>סַיְּמוּ אֶת מְשִׂימָה 1 כְּדֵי לִפְתֹּחַ!</h2></div>
+        <div class="constant-matzah" title="מצה">🫓</div>
+        <h2 class="slide-title">מְשִׂימָה 2: מִשְׂחַק זִכָּרוֹן - קְעָרַת הַסֵּדֶר</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 40px; width: 100%; align-items: center; flex-grow: 1;">
+            <div style="position: relative;">
+                <div class="disappearing-image" style="background: white; border-radius: 50%; width: 280px; height: 280px; margin: 0 auto; border: 15px solid #cbd5e1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; align-items: center; justify-items: center; box-shadow: 0 10px 20px rgba(0,0,0,0.1);">
+                    <div style="font-size: 45px;">🥚</div><div style="font-size: 45px;">🦴</div><div style="font-size: 45px;">🌿</div>
+                    <div style="font-size: 45px;">🍏</div><div style="font-size: 45px;">🥬</div><div style="font-size: 45px;">🥗</div>
+                </div>
+                <div class="memory-hidden-msg">הַזְּמַן עָבַר!<br>עַכְשָׁיו סַמְּנוּ מִזִּכְרוֹנְכֶם.</div>
+            </div>
+            <div style="text-align: center;">
+                <p style="font-weight: bold; font-size: 26px; text-align: right;">אֵילוּ מַאֲכָלִים שַׁיָּכִים לִקְעָרַת מָה נִשְׁתַּנָּה? סַמְּנוּ 6 תְּשׁוּבוֹת נְכוֹנוֹת.</p>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px;">
+                    <div class="seder-card" onclick="toggleSeder(this, true)"><div class="card-inner">זְרוֹעַ</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, false)"><div class="card-inner">סֻפְגָּנִיָּה</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, true)"><div class="card-inner">בֵּיצָה</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, false)"><div class="card-inner">תַּפּוּחַ בִּדְבַשׁ</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, true)"><div class="card-inner">מָרוֹר</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, true)"><div class="card-inner">חֲרֹסֶת</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, false)"><div class="card-inner">אֹזֶן הָמָן</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, true)"><div class="card-inner">כַּרְפַּס</div></div>
+                    <div class="seder-card" onclick="toggleSeder(this, true)"><div class="card-inner">חֲזֶרֶת</div></div>
+                </div>
+                <button class="btn btn-next" id="btn-next-3" onclick="unlockNext('slide4')">כָּל הַכָּבוֹד! לַמְּשִׂימָה הַבָּאָה ⬅️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: Text Riddles -->
+    <div class="slide-container" id="slide4">
+        <div class="lock-overlay" id="lock4"><h2>סַיְּמוּ אֶת מְשִׂימָה 2 כְּדֵי לִפְתֹּחַ!</h2></div>
+        <div class="constant-matzah" title="מצה">🫓</div>
+        <h2 class="slide-title" style="margin-bottom: 10px;">מְשִׂימָה 3: חִידוֹת קְצָרוֹת לְפֶסַח</h2>
+        <p style="width: 100%; text-align: right; margin-bottom: 20px; font-weight: bold;">קִרְאוּ אֶת הַחִידוֹת וּבַחֲרוּ אֶת הַתְּשׁוּבָה הַנְּכוֹנָה לְכָל אַחַת:</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 30px; width: 100%; flex-grow: 1;">
+            <div style="background: #f8fafc; border: 3px solid #cbd5e1; border-radius: 16px; padding: 25px;">
+                <p style="font-size: 28px; font-weight: bold; color: #1e293b; margin-bottom: 15px;">1. אֲנִי עָשׂוּי מִקֶּמַח וּמַיִם, וְנֶאֱפֶה מַהֵר לִפְנֵי שֶׁהַבָּצֵק תּוֹפֵחַ. מִי אֲנִי?</p>
+                <div style="display: flex; gap: 15px;">
+                    <button class="btn" style="font-size: 22px; padding: 12px 25px;" onclick="showModal()">לַחְמָנִיָּה</button>
+                    <button class="btn" style="font-size: 22px; padding: 12px 25px;" onclick="solveTextRiddle(this)">מַצָּה</button>
+                    <button class="btn" style="font-size: 22px; padding: 12px 25px;" onclick="showModal()">סֻפְגָּנִיָּה</button>
+                </div>
+            </div>
+            
+            <div style="background: #f8fafc; border: 3px solid #cbd5e1; border-radius: 16px; padding: 25px;">
+                <p style="font-size: 28px; font-weight: bold; color: #1e293b; margin-bottom: 15px;">2. אֲנִי הַסֵּפֶר שֶׁקּוֹרְאִים בּוֹ בְּלֵיל הַסֵּדֶר, וּבִי מְסֻפָּר עַל יְצִיאַת מִצְרַיִם. מִי אֲנִי?</p>
+                <div style="display: flex; gap: 15px;">
+                    <button class="btn" style="font-size: 22px; padding: 12px 25px;" onclick="solveTextRiddle(this)">הַגָּדָה</button>
+                    <button class="btn" style="font-size: 22px; padding: 12px 25px;" onclick="showModal()">סִידּוּר</button>
+                    <button class="btn" style="font-size: 22px; padding: 12px 25px;" onclick="showModal()">תּוֹרָה</button>
+                </div>
+            </div>
+        </div>
+        <div style="text-align: center;"><button class="btn btn-next" id="btn-next-4" onclick="unlockNext('slide5')">מַמְשִׁיכִים ⬅️</button></div>
+    </div>
+
+    <!-- Slide 5: Odd One Out -->
+    <div class="slide-container" id="slide5">
+        <div class="lock-overlay" id="lock5"><h2>מִצְאוּ אֶת הָאֲפִיקוֹמָן כְּדֵי לִפְתֹּחַ!</h2></div>
+        <div class="constant-matzah" title="מצה">🫓</div>
+        <h2 class="slide-title" style="margin-bottom: 20px;">מְשִׂימָה 4: מָה יוֹצֵא דֹּפֶן?</h2>
+        <p style="width: 100%; font-weight: bold;">בְּכָל שׁוּרָה לַחֲצוּ עַל הַמִּלָּה שֶׁלֹּא קְשׁוּרָה לַקְּבוּצָה.</p>
+        <div style="display: flex; flex-direction: column; gap: 20px; width: 100%; flex-grow: 1;">
+            <div class="odd-row">
+                <div class="odd-word" onclick="showModal()">קוּשְׁיָה</div><div class="odd-word" onclick="showModal()">אֲפִיקוֹמָן</div>
+                <div class="odd-word" onclick="solveOdd(this)">סְבִיבוֹן</div><div class="odd-word" onclick="showModal()">הַגָּדָה</div>
+            </div>
+            <div class="odd-row">
+                <div class="odd-word" onclick="showModal()">אָבִיב</div><div class="odd-word" onclick="showModal()">פְּרִיחָה</div>
+                <div class="odd-word" onclick="solveOdd(this)">שַׁלֶּכֶת</div><div class="odd-word" onclick="showModal()">לִבְלוּב</div>
+            </div>
+            <div class="odd-row">
+                <div class="odd-word" onclick="solveOdd(this)">מַכַּת שֶׁמֶשׁ</div><div class="odd-word" onclick="showModal()">מַכַּת דָּם</div>
+                <div class="odd-word" onclick="showModal()">מַכַּת צְפַרְדֵּעַ</div><div class="odd-word" onclick="showModal()">מַכַּת עָרוֹב</div>
+            </div>
+            <div style="text-align: center;"><button class="btn btn-next" id="btn-next-5" onclick="unlockNext('slide6')">מַמְשִׁיכִים ⬅️</button></div>
+        </div>
+    </div>
+
+    <!-- Slide 6: True / False -->
+    <div class="slide-container" id="slide6">
+        <div class="lock-overlay" id="lock6"><h2>סַיְּמוּ אֶת מְשִׂימָה 4 כְּדֵי לִפְתֹּחַ!</h2></div>
+        <div class="constant-matzah" title="מצה">🫓</div>
+        <h2 class="slide-title" style="margin-bottom: 20px;">מְשִׂימָה 5: נָכוֹן אוֹ לֹא נָכוֹן?</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; width: 100%;">
+            <div class="tf-card"><p>"חַג הַפֶּסַח נִקְרָא גַּם חַג הָאָבִיב."</p><div class="tf-actions"><div class="tf-btn" onclick="solveTF(this, true)">✅ נָכוֹן</div><div class="tf-btn" onclick="showModal()">❌ לֹא נָכוֹן</div></div></div>
+            <div class="tf-card"><p>"בְּלֵיל הַסֵּדֶר שׁוֹתִים חָמֵשׁ כּוֹסוֹת."</p><div class="tf-actions"><div class="tf-btn" onclick="showModal()">✅ נָכוֹן</div><div class="tf-btn" onclick="solveTF(this, false)">❌ לֹא נָכוֹן</div></div></div>
+            <div class="tf-card"><p>"אֶת הָאֲפִיקוֹמָן מַחְבִּיאִים בְּפוּרִים."</p><div class="tf-actions"><div class="tf-btn" onclick="showModal()">✅ נָכוֹן</div><div class="tf-btn" onclick="solveTF(this, false)">❌ לֹא נָכוֹן</div></div></div>
+            <div class="tf-card"><p>"בְּנֵי יִשְׂרָאֵל יָצְאוּ מַהֵר, וְהַבָּצֵק לֹא תָּפַח."</p><div class="tf-actions"><div class="tf-btn" onclick="solveTF(this, true)">✅ נָכוֹן</div><div class="tf-btn" onclick="showModal()">❌ לֹא נָכוֹן</div></div></div>
+        </div>
+        <div style="text-align: center;"><button class="btn btn-next" id="btn-next-6" onclick="unlockNext('slide7')">מַמְשִׁיכִים לַחִידוֹת ⬅️</button></div>
+    </div>
+
+    <!-- Slide 7: Riddles -->
+    <div class="slide-container" id="slide7">
+        <div class="lock-overlay" id="lock7"><h2>סַיְּמוּ אֶת מְשִׂימָה 5 כְּדֵי לִפְתֹּחַ!</h2></div>
+        <div class="constant-matzah" title="מצה">🫓</div>
+        <h2 class="slide-title" style="margin-bottom: 20px;">מְשִׂימָה 6: חִידוֹת נַחֵשׁ מִי</h2>
+        <div style="width: 100%;">
+            <div class="riddle-row"><div class="riddle-text">1. אֲנִי מִתְחַבֵּא בְּסוֹף הָאֲרוּחָה, מִי שֶׁמּוֹצֵא אוֹתִי מְקַבֵּל מַתָּנָה.</div>
+                <div class="riddle-opts"><button class="riddle-opt-btn" onclick="solveRiddle(this, true, 1)">אֲפִיקוֹמָן</button><button class="riddle-opt-btn" onclick="showModal()">מָרוֹר</button><button class="riddle-opt-btn" onclick="showModal()">הַגָּדָה</button></div></div>
+            <div class="riddle-row"><div class="riddle-text">2. הִכֵּיתִי בַּיְּאוֹר וְהָפַכְתִּי לְנָחָשׁ, אֲנִי מַקֵּל שֶׁעוֹשֶׂה דָּבָר חָדָשׁ.</div>
+                <div class="riddle-opts"><button class="riddle-opt-btn" onclick="showModal()">פַּרְעֹה</button><button class="riddle-opt-btn" onclick="showModal()">עֶשֶׂר מַכּוֹת</button><button class="riddle-opt-btn" onclick="solveRiddle(this, true, 2)">מַטֶּה מֹשֶׁה</button></div></div>
+            <div class="riddle-row"><div class="riddle-text">3. אֲנִי מְתוּקָה וְטַעֲמִי נִפְלָא, מַזְכִּירָה אֶת הַטִּיט מֵהָעֲבוֹדָה הַקָּשָׁה.</div>
+                <div class="riddle-opts"><button class="riddle-opt-btn" onclick="showModal()">מַצָּה</button><button class="riddle-opt-btn" onclick="solveRiddle(this, true, 3)">חֲרֹסֶת</button><button class="riddle-opt-btn" onclick="showModal()">בֵּיצָה</button></div></div>
+        </div>
+        <div style="text-align: center;"><button class="btn btn-next" id="btn-next-7" onclick="unlockNext('slide8')">סִיַּמְתֶּם! לַמָּשׁוֹב ⬅️</button></div>
+    </div>
+
+    <!-- Slide 8: Feedback -->
+    <div class="slide-container" id="slide8" style="background: linear-gradient(135deg, #fef9c3 0%, #f0fdf4 100%);">
+        <div class="lock-overlay" id="lock8"><h2>פִּתְרוּ אֶת הַחִידוֹת כְּדֵי לִפְתֹּחַ!</h2></div>
+        <div style="background: rgba(255,255,255,0.95); padding: 50px; border-radius: 30px; text-align: center; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+            <h1 style="font-size: 64px; margin-bottom: 10px;">חַג פֶּסַח שָׂמֵחַ וְכָשֵׁר!</h1>
+            <p style="font-size: 32px; font-weight: bold; margin-bottom: 40px; color: #3b82f6;">סִיַּמְתֶּם אֶת הַמִּשְׂחָק בְּהַצְלָחָה! אֵיךְ הָיָה לָכֶם?</p>
+            <div style="display: flex; justify-content: space-between; gap: 15px;">
+                <div class="fb-opt" onclick="finishGame()"><div class="fb-inner"><span>🥵</span><p>הָיָה לִי קָשֶׁה</p></div></div>
+                <div class="fb-opt" onclick="finishGame()"><div class="fb-inner"><span>🤔</span><p>הָיָה דֵּי אָרוֹךְ</p></div></div>
+                <div class="fb-opt" onclick="finishGame()"><div class="fb-inner"><span>😐</span><p>הָיָה בְּסֵדֶר</p></div></div>
+                <div class="fb-opt" onclick="finishGame()"><div class="fb-inner"><span>😊</span><p>הָיָה מְהַנֶּה!</p></div></div>
+                <div class="fb-opt" onclick="finishGame()"><div class="fb-inner"><span>😎</span><p>מְצֻיָּן וְכֵיף!</p></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 9: End -->
+    <div class="slide-container" id="slide9" style="background-color: #1e293b; color: white;">
+        <div class="lock-overlay" id="lock9"><h2>סַמְּנוּ אֵיךְ הָיָה לָכֶם כְּדֵי לְסַיֵּם!</h2></div>
+        <div style="text-align: center;">
+            <h1 style="color: #fef08a; font-size: 80px; margin-bottom: 30px;">תּוֹדָה שֶׁשִּׂחַקְתֶּם!</h1>
+            <p style="color: #e2e8f0; font-size: 40px; font-weight: bold;">הִשָּׁאֲרוּ סַקְרָנִים וּלְמָדוּ דְּבָרִים חֲדָשִׁים!</p>
+            <div style="font-size: 150px; margin-top: 30px; filter: drop-shadow(0 0 20px rgba(254, 240, 138, 0.5));">🫓</div>
+        </div>
+    </div>
+
+    <script>
+        // --- Sound and Modals ---
+        function playDing() {
+            try {
+                const ding = document.getElementById('dingSound');
+                if(ding) {
+                    ding.currentTime = 0;
+                    let promise = ding.play();
+                    if(promise !== undefined) promise.catch(e => console.log('Audio playback intercepted', e));
+                }
+            } catch(e) { console.log('Audio error:', e); }
+        }
+
+        function showModal() { document.getElementById('wrong-modal').classList.add('active'); }
+        function closeModal() { document.getElementById('wrong-modal').classList.remove('active'); }
+
+        // --- Navigation ---
+        function removeLock(slideId) {
+            const lock = document.getElementById('lock' + slideId.replace('slide', ''));
+            if (lock) {
+                lock.style.opacity = '0';
+                setTimeout(() => lock.remove(), 500);
+            }
+        }
+
+        function unlockNext(targetSlideId) {
+            removeLock(targetSlideId);
+            const target = document.getElementById(targetSlideId);
+            if(target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
+            if(targetSlideId === 'slide3') startMemoryGame();
+        }
+
+        function startGame() { playDing(); unlockNext('slide2'); }
+        function finishGame() { playDing(); unlockNext('slide9'); }
+
+        // --- Game Logic ---
+        function solveQ1(btn) {
+            playDing();
+            btn.classList.add('correct-btn-state');
+            btn.style.borderColor = '#10b981';
+            const mark = btn.querySelector('.q1-success-mark');
+            if (mark) mark.style.display = 'block';
+            setTimeout(() => unlockNext('slide3'), 1500);
+        }
+
+        let s3Timer;
+        let s3CorrectCount = 0;
+        let s3WrongCount = 0;
+        
+        function startMemoryGame() {
+            const img = document.querySelector('.disappearing-image');
+            const msg = document.querySelector('.memory-hidden-msg');
+            if(img && msg) {
+                img.style.opacity = '1'; img.style.filter = 'blur(0)'; msg.style.opacity = '0';
+                clearTimeout(s3Timer);
+                s3Timer = setTimeout(() => {
+                    img.style.opacity = '0'; img.style.filter = 'blur(10px)'; msg.style.opacity = '1';
+                }, 5000);
+            }
+        }
+
+        function toggleSeder(el, isCorrect) {
+            if (el.classList.contains('selected-correct') || el.classList.contains('selected-wrong')) return;
+            if (isCorrect) {
+                el.classList.add('selected-correct');
+                playDing();
+                s3CorrectCount++;
+            } else {
+                el.classList.add('selected-wrong');
+                showModal();
+                s3WrongCount++;
+            }
+            if (s3CorrectCount === 6 && s3WrongCount === 0) {
+                document.getElementById('btn-next-3').style.display = 'inline-block';
+            }
+        }
+
+        let textRiddleSolvedCount = 0;
+        function solveTextRiddle(btn) {
+            if (btn.classList.contains('correct-btn-state')) return;
+            playDing();
+            btn.classList.add('correct-btn-state');
+            btn.innerHTML += ' ✅';
+            textRiddleSolvedCount++;
+            if (textRiddleSolvedCount === 2) {
+                document.getElementById('btn-next-4').style.display = 'inline-block';
+            }
+        }
+
+        let oddSolvedCount = 0;
+        function solveOdd(el) {
+            playDing();
+            el.classList.add('hidden-odd');
+            oddSolvedCount++;
+            if (oddSolvedCount === 3) document.getElementById('btn-next-5').style.display = 'inline-block';
+        }
+
+        let tfSolvedCount = 0;
+        function solveTF(btn, isCorrect) {
+            if(btn.classList.contains('solved')) return;
+            playDing();
+            btn.classList.add('solved');
+            btn.innerHTML = btn.innerHTML.replace('✅', '✅').replace('❌', '✅');
+            tfSolvedCount++;
+            if(tfSolvedCount === 4) document.getElementById('btn-next-6').style.display = 'inline-block';
+        }
+
+        let riddlesSolvedCount = 0;
+        function solveRiddle(btn, isCorrect, num) {
+            if(btn.classList.contains('solved')) return;
+            playDing();
+            btn.classList.add('solved');
+            riddlesSolvedCount++;
+            if(riddlesSolvedCount === 3) document.getElementById('btn-next-7').style.display = 'inline-block';
+        }
+    </script>
+</body>
+</html>
